@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101210" />
+    <meta name="description" content="A tiny drum machine for making beats in your browser." />
+    <title>Pulse — Browser Drum Machine</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+    <script src="script.js" defer></script>
+  </head>
+  <body>
+    <main class="machine">
+      <header class="topbar">
+        <a class="wordmark" href="#" aria-label="Pulse home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>PULSE<span class="wordmark-dot">.</span></a>
+        <div class="topbar-note"><span class="live-dot" aria-hidden="true"></span> YOUR BROWSER, YOUR BEAT</div>
+        <a class="github-link" href="https://github.com/zwang33ext/browser-drum-machine" target="_blank" rel="noreferrer">SOURCE <span aria-hidden="true">↗</span></a>
+      </header>
+
+      <section class="intro" aria-labelledby="page-title">
+        <div class="eyebrow"><span>01</span> &nbsp; STEP SEQUENCER</div>
+        <h1 id="page-title">Make a little <span>noise.</span></h1>
+        <p>Four sounds. Sixteen steps. Whatever feels right.</p>
+      </section>
+
+      <section class="studio" aria-label="Drum machine">
+        <div class="transport">
+          <div class="transport-left">
+            <button class="play-button" id="play-button" type="button" aria-label="Play beat" aria-pressed="false">
+              <svg class="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z" /></svg>
+              <svg class="pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zm6 0h4v14h-4z" /></svg>
+              <span id="play-label">PLAY</span>
+            </button>
+            <button class="stop-button" id="stop-button" type="button" aria-label="Stop beat"><span class="stop-square" aria-hidden="true"></span> STOP</button>
+          </div>
+          <div class="transport-right">
+            <label class="tempo-control" for="tempo">
+              <span class="control-label">TEMPO</span>
+              <span class="tempo-value"><output id="tempo-value" for="tempo">112</output><span class="bpm">BPM</span></span>
+              <input id="tempo" type="range" min="60" max="180" value="112" aria-label="Tempo in beats per minute" />
+            </label>
+            <div class="master-control">
+              <label class="control-label" for="volume">MASTER</label>
+              <div class="volume-row"><span aria-hidden="true">−</span><input id="volume" type="range" min="0" max="100" value="75" aria-label="Master volume" /><span aria-hidden="true">+</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-head">
+          <div class="track-heading">INSTRUMENT <span>·</span> PATTERN</div>
+          <div class="step-numbers" id="step-numbers" aria-hidden="true"></div>
+        </div>
+        <div class="sequencer" id="sequencer" role="group" aria-label="16-step drum pattern"></div>
+
+        <div class="studio-footer">
+          <div class="playback-status"><span class="status-pulse" id="status-pulse"></span><span id="status-text" aria-live="polite">READY WHEN YOU ARE</span></div>
+          <div class="actions">
+            <button class="text-button" id="clear-button" type="button">CLEAR</button>
+            <span class="action-divider" aria-hidden="true"></span>
+            <button class="text-button random-button" id="random-button" type="button"><span aria-hidden="true">⤨</span> RANDOM</button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="page-footer">
+        <span>BUILT FOR THE JOY OF THE LOOP.</span>
+        <span>TIP: PRESS <kbd>SPACE</kbd> TO PLAY / STOP</span>
+      </footer>
+    </main>
+  </body>
+</html>
