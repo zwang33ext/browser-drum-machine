@@ -21,6 +21,7 @@
   let currentStep = 0;
   let nextStepTime = 0;
   let schedulerTimer;
+  let playbackGeneration = 0;
   const lookahead = 0.1;
   const scheduleInterval = 25;
 
@@ -174,14 +175,10 @@
   }
 
   function showStep(step, time) {
-    document.querySelectorAll(".step.playing").forEach((button) => button.classList.remove("playing"));
-    document.querySelectorAll(".track.is-current").forEach((row) => row.classList.remove("is-current"));
-    document.querySelectorAll(`.step[data-step="${step}"]`).forEach((button) => {
-      button.classList.add("playing");
-      button.closest(".track").classList.add("is-current");
-    });
+    const generation = playbackGeneration;
     const delay = Math.max(0, (time - audioContext.currentTime) * 1000);
     window.setTimeout(() => {
+      if (!isPlaying || generation !== playbackGeneration) return;
       document.querySelectorAll(".step.playing").forEach((button) => button.classList.remove("playing"));
       document.querySelectorAll(".track.is-current").forEach((row) => row.classList.remove("is-current"));
       document.querySelectorAll(`.step[data-step="${step}"]`).forEach((button) => {
@@ -230,6 +227,7 @@
   }
 
   function stop() {
+    playbackGeneration += 1;
     if (schedulerTimer) window.clearInterval(schedulerTimer);
     schedulerTimer = undefined;
     isPlaying = false;
