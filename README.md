@@ -2,9 +2,13 @@
 
 A small 16-step drum machine that runs entirely in your browser. Make a beat with kick, snare, closed hat, and open hat, then play it with synthesized Web Audio sounds.
 
-## Run
+## Run locally
 
-Open `index.html` in a modern browser. No build step, packages, or server are required. Press **Play** to start audio (browsers require a user gesture before playing sound).
+GitHub's file viewer shows `index.html` as source; it does not run the app. To preview locally, open `index.html` in a modern browser. No build step, packages, or server are required. Press **Play** to start audio (browsers require a user gesture before playing sound).
+
+## Publish with GitHub Pages
+
+The Pages workflow deploys the site on pushes to `main`. Enable it once in the repository's **Settings → Pages** by selecting **GitHub Actions** as the build and deployment source. The site will then be available at <https://zwang33ext.github.io/browser-drum-machine/>. GitHub Pages sites are publicly accessible by default.
 
 ## Features
 
