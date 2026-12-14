@@ -47,11 +47,32 @@
           </div>
         </div>
 
-        <div class="grid-head">
-          <div class="track-heading">INSTRUMENT <span>·</span> PATTERN</div>
-          <div class="step-numbers" id="step-numbers" aria-hidden="true"></div>
+        <div class="pattern-toolbar">
+          <div class="view-tabs" role="tablist" aria-label="Pattern view">
+            <button class="view-tab" id="steps-tab" type="button" role="tab" aria-selected="true" aria-controls="steps-panel" tabindex="0">STEPS</button>
+            <button class="view-tab" id="score-tab" type="button" role="tab" aria-selected="false" aria-controls="score-panel" tabindex="-1">SCORE</button>
+          </div>
+          <span class="view-hint" id="view-hint">Click a step to change the beat</span>
         </div>
-        <div class="sequencer" id="sequencer" role="group" aria-label="16-step drum pattern"></div>
+        <div id="steps-panel" role="tabpanel" aria-labelledby="steps-tab">
+          <div class="grid-head">
+            <div class="track-heading">INSTRUMENT <span>·</span> PATTERN</div>
+            <div class="step-numbers" id="step-numbers" aria-hidden="true"></div>
+          </div>
+          <div class="sequencer" id="sequencer" role="group" aria-label="16-step drum pattern"></div>
+        </div>
+        <section class="score-panel" id="score-panel" role="tabpanel" aria-labelledby="score-tab" hidden>
+          <div class="score-scroll">
+            <svg class="score" id="score" viewBox="0 -18 980 142" role="img" aria-label="Drum score in 4/4 time"></svg>
+          </div>
+          <div class="score-legend" aria-label="Drum notation key">
+            <span><i class="legend-note legend-kick"></i>KICK · BELOW STAFF</span>
+            <span><i class="legend-note legend-snare"></i>SNARE · MIDDLE LINE</span>
+            <span><i class="legend-note legend-hat"></i>CLOSED HAT · X NOTE</span>
+            <span><i class="legend-note legend-openhat"></i>OPEN HAT · CIRCLED X</span>
+          </div>
+          <p class="score-caption">Percussion clef · 4/4 time · each note is a sixteenth note</p>
+        </section>
 
         <div class="studio-footer">
           <div class="playback-status"><span class="status-pulse" id="status-pulse"></span><span id="status-text" aria-live="polite">READY WHEN YOU ARE</span></div>

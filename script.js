@@ -1,5 +1,7 @@
 (() => {
   const steps = 16;
+  const scoreStartX = 144.375;
+  const scoreStepWidth = 48.75;
   const tracks = [
     { id: "kick", name: "KICK", type: "LOW END", color: "#c9f45b", icon: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 4v5m0 6v5M4 12h5m6 0h5"' },
     { id: "snare", name: "SNARE", type: "BACKBEAT", color: "#ff8065", icon: '<path d="M5 8h14l-1 8H6L5 8Z"/><path d="m7 18-1 2m5-2-.5 2m5-2 .5 2m3-2 1 2M8 5l1 2m3-3v3m3-2-1 2"' },
@@ -7,7 +9,7 @@
     { id: "openhat", name: "OPEN HAT", type: "AIR", color: "#c79aff", icon: '<path d="M5 8h14l-1 3H6L5 8Zm0 5h14l-2 4H7l-2-4Z"/><path d="M12 3v2M5 4l2 2m12-2-2 2"' }
   ];
   const defaults = {
-    kick:    [0, 0, 4, 0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0, 4, 0],
+    kick:    [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0],
     snare:   [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
     hat:     [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0],
     openhat: [0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1]
@@ -34,6 +36,13 @@
   const volumeInput = document.querySelector("#volume");
   const statusText = document.querySelector("#status-text");
   const statusPulse = document.querySelector("#status-pulse");
+  const score = document.querySelector("#score");
+  const scoreTracks = [
+    { id: "kick", y: 88, className: "score-kick", shape: "note" },
+    { id: "snare", y: 58, className: "score-snare", shape: "note" },
+    { id: "hat", y: 28, className: "score-hat", shape: "x" },
+    { id: "openhat", y: 22, className: "score-openhat", shape: "open-x" }
+  ];
 
   function loadPattern() {
     try {
@@ -51,6 +60,73 @@
     } catch (error) {
       console.warn("Could not save the drum pattern.", error);
     }
+  }
+
+  function svgElement(name, attributes = {}) {
+    const element = document.createElementNS("http://www.w3.org/2000/svg", name);
+    Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, value));
+    return element;
+  }
+
+  function renderScore() {
+    const staffTop = 34;
+    const staffBottom = 82;
+    score.replaceChildren();
+
+    [34, 46, 58, 70, 82].forEach((y) => {
+      score.append(svgElement("line", { x1: 120, x2: 900, y1: y, y2: y, class: "score-staff" }));
+    });
+    score.append(svgElement("path", { d: "M45 44v28m12-28v28", class: "score-percussion-clef" }));
+    const timeTop = svgElement("text", { x: 89, y: 52, class: "score-time" });
+    const timeBottom = svgElement("text", { x: 89, y: 72, class: "score-time" });
+    timeTop.textContent = "4";
+    timeBottom.textContent = "4";
+    score.append(timeTop, timeBottom);
+    score.append(svgElement("line", { x1: 120, x2: 120, y1: staffTop, y2: staffBottom, class: "score-bar" }));
+    for (let beat = 1; beat < 4; beat += 1) {
+      const x = 120 + beat * scoreStepWidth * 4;
+      score.append(svgElement("line", { x1: x, x2: x, y1: staffTop, y2: staffBottom, class: "score-beat" }));
+    }
+    score.append(svgElement("line", { x1: 900, x2: 900, y1: staffTop, y2: staffBottom, class: "score-bar" }));
+    score.append(svgElement("line", { id: "score-playhead", x1: scoreStartX, x2: scoreStartX, y1: 18, y2: 103, class: "score-playhead", visibility: "hidden" }));
+
+    for (let step = 0; step < steps; step += 1) {
+      const activeTracks = scoreTracks.filter(({ id }) => pattern[id][step]);
+      if (!activeTracks.length) continue;
+      const x = scoreStartX + step * scoreStepWidth;
+      const stemTop = Math.min(...activeTracks.map(({ y }) => y)) - 34;
+      score.append(svgElement("line", { x1: x + 7, x2: x + 7, y1: stemTop, y2: Math.max(...activeTracks.map(({ y }) => y)), class: "score-stem" }));
+      score.append(svgElement("path", { d: `M${x + 7} ${stemTop} q 13 3 8 10 M${x + 7} ${stemTop + 8} q 13 3 8 10`, class: "score-flag" }));
+      activeTracks.forEach(({ y, className, shape }) => {
+        if (shape === "note") {
+          score.append(svgElement("ellipse", { cx: x, cy: y, rx: 5.5, ry: 4, class: `score-note ${className}`, transform: `rotate(-20 ${x} ${y})` }));
+        } else {
+          if (shape === "open-x") score.append(svgElement("circle", { cx: x, cy: y, r: 7, class: `score-note ${className}` }));
+          score.append(svgElement("path", { d: `M${x - 4} ${y - 4}l8 8m0-8-8 8`, class: `score-note ${className}` }));
+        }
+      });
+    }
+    score.setAttribute("aria-label", `Drum score in 4/4 time with ${scoreTracks.reduce((count, { id }) => count + pattern[id].filter(Boolean).length, 0)} notes. Each note is a sixteenth note.`);
+  }
+
+  function setView(view) {
+    const stepsView = view === "steps";
+    document.querySelector("#steps-tab").setAttribute("aria-selected", String(stepsView));
+    document.querySelector("#steps-tab").tabIndex = stepsView ? 0 : -1;
+    document.querySelector("#score-tab").setAttribute("aria-selected", String(!stepsView));
+    document.querySelector("#score-tab").tabIndex = stepsView ? -1 : 0;
+    document.querySelector("#steps-panel").hidden = !stepsView;
+    document.querySelector("#score-panel").hidden = stepsView;
+    document.querySelector("#view-hint").textContent = stepsView ? "Click a step to change the beat" : "Read the rhythm from left to right";
+  }
+
+  function moveScorePlayhead(step, visible = true) {
+    const playhead = document.querySelector("#score-playhead");
+    if (!playhead) return;
+    const x = scoreStartX + step * scoreStepWidth;
+    playhead.setAttribute("x1", String(x));
+    playhead.setAttribute("x2", String(x));
+    playhead.setAttribute("visibility", visible ? "visible" : "hidden");
   }
 
   function buildGrid() {
@@ -84,6 +160,7 @@
           button.classList.toggle("active", Boolean(pattern[track.id][index]));
           button.setAttribute("aria-pressed", String(Boolean(pattern[track.id][index])));
           savePattern();
+          renderScore();
           if (pattern[track.id][index]) ensureAudio().then(() => trigger(track.id, audioContext.currentTime));
         });
         rowSteps.append(button);
@@ -91,6 +168,7 @@
       row.append(info, rowSteps);
       sequencer.append(row);
     });
+    renderScore();
   }
 
   function ensureAudio() {
@@ -185,6 +263,7 @@
         button.classList.add("playing");
         button.closest(".track").classList.add("is-current");
       });
+      moveScorePlayhead(step);
     }, delay);
   }
 
@@ -239,8 +318,20 @@
     statusPulse.classList.remove("playing");
     document.querySelectorAll(".step.playing").forEach((button) => button.classList.remove("playing"));
     document.querySelectorAll(".track.is-current").forEach((row) => row.classList.remove("is-current"));
+    moveScorePlayhead(0, false);
   }
 
+  ["steps-tab", "score-tab"].forEach((id) => {
+    const tab = document.querySelector(`#${id}`);
+    tab.addEventListener("click", () => setView(id === "steps-tab" ? "steps" : "score"));
+    tab.addEventListener("keydown", (event) => {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      event.preventDefault();
+      const next = event.key === "Home" ? "steps" : event.key === "End" ? "score" : id === "steps-tab" ? "score" : "steps";
+      setView(next);
+      document.querySelector(`#${next}-tab`).focus();
+    });
+  });
   playButton.addEventListener("click", () => isPlaying ? stop() : start());
   document.querySelector("#stop-button").addEventListener("click", stop);
   tempoInput.addEventListener("input", () => { tempoValue.value = tempoInput.value; tempoValue.textContent = tempoInput.value; });
