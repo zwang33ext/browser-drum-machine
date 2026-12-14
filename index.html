@@ -58,21 +58,7 @@
               <button class="view-tab" id="steps-tab" type="button" role="tab" aria-selected="true" aria-controls="steps-panel" tabindex="0">STEPS</button>
               <button class="view-tab" id="score-tab" type="button" role="tab" aria-selected="false" aria-controls="score-panel" tabindex="-1">SCORE</button>
             </div>
-            <label class="sound-picker" for="sound-picker">
-              <span class="sr-only">Choose or upload a sound effect</span>
-              <select id="sound-picker" aria-label="Choose a sound effect or upload your own">
-                <option value="">CHOOSE SOUND</option>
-                <option value="sound_effect/1214b.WAV">1214b</option>
-                <option value="sound_effect/1215b.WAV">1215b</option>
-                <option value="sound_effect/strong beat.wav">STRONG BEAT</option>
-                <option value="sound_effect/woman hiss.mp3">WOMAN HISS</option>
-                <option value="upload">+ UPLOAD CUSTOM SOUND…</option>
-              </select>
-            </label>
-            <input id="sample-upload" class="visually-hidden" type="file" accept="audio/*" aria-label="Choose an audio file for the custom sound track" />
-            <button class="sample-preview" id="sample-preview" type="button" aria-label="Preview custom sound" title="Preview custom sound" hidden disabled>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z" /></svg><span>PREVIEW</span>
-            </button>
+            <button class="add-sound-row" id="add-sound-row" type="button" aria-label="Add a custom sound row" title="Add a custom sound row">+</button>
           </div>
           <span class="view-hint" id="view-hint">Click a step to change the beat</span>
         </div>
