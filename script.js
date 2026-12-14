@@ -89,9 +89,12 @@
   }
 
   function loadSampleVolume() {
+    sampleVolumeInput.value = "70";
     try {
-      const saved = Number(localStorage.getItem(sampleVolumeStorageKey));
-      if (Number.isFinite(saved) && saved >= 0 && saved <= 100) sampleVolumeInput.value = String(saved);
+      const saved = localStorage.getItem(sampleVolumeStorageKey);
+      if (saved !== null && Number.isFinite(Number(saved)) && Number(saved) >= 0 && Number(saved) <= 100) {
+        sampleVolumeInput.value = saved;
+      }
     } catch (error) {
       console.warn("Could not load the custom sound volume.", error);
     }
@@ -430,11 +433,15 @@
     if (step === 0 && autoRandomize && loopsCompleted >= 4) {
       randomizePattern();
       loopsCompleted = 0;
+      statusText.textContent = "NEW PATTERN · AUTO ON · 0/4 LOOPS";
     }
     sequencerTracks.forEach(({ id }) => {
       if (pattern[id][step]) trigger(id, time);
     });
-    if (step === steps - 1) loopsCompleted += 1;
+    if (step === steps - 1) {
+      loopsCompleted += 1;
+      if (autoRandomize) statusText.textContent = `AUTO ON · ${loopsCompleted}/4 LOOPS`;
+    }
     showStep(step, time);
   }
 
@@ -443,9 +450,6 @@
     pattern.snare = Array.from({ length: steps }, (_, index) => index % 8 === 4 && Math.random() > 0.15 ? 1 : Math.random() > 0.94 ? 1 : 0);
     pattern.hat = Array.from({ length: steps }, () => Math.random() > 0.42 ? 1 : 0);
     pattern.openhat = Array.from({ length: steps }, (_, index) => index % 4 === 3 && Math.random() > 0.6 ? 1 : 0);
-    pattern.sample = sampleBuffer
-      ? Array.from({ length: steps }, () => Math.random() > 0.78 ? 1 : 0)
-      : Array(steps).fill(0);
     savePattern();
     buildGrid();
   }
@@ -475,7 +479,7 @@
       playButton.setAttribute("aria-pressed", "true");
       playButton.setAttribute("aria-label", "Pause beat");
       playLabel.textContent = "PAUSE";
-      statusText.textContent = "NOW PLAYING · LOOP 01";
+      statusText.textContent = autoRandomize ? "AUTO ON · 0/4 LOOPS" : "NOW PLAYING · LOOP 01";
       statusPulse.classList.add("playing");
     } catch (error) {
       console.error("Could not start the drum machine.", error);
@@ -549,6 +553,8 @@
     autoRandomize = !autoRandomize;
     loopsCompleted = 0;
     autoRandomButton.setAttribute("aria-pressed", String(autoRandomize));
+    autoRandomButton.textContent = autoRandomize ? "AUTO · ON" : "AUTO · 4 LOOPS";
+    statusText.textContent = autoRandomize ? "AUTO ON · NEW PATTERN EVERY 4 LOOPS" : "AUTO RANDOM OFF";
   });
   document.addEventListener("keydown", (event) => {
     if (event.code !== "Space" || event.repeat || event.target.matches("input, button, a")) return;
