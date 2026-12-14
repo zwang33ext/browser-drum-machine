@@ -17,7 +17,7 @@ The Pages workflow deploys the site on pushes to `main`. Enable it once in the r
 
 - 16-step sequencer with four synthesized drum voices
 - Switchable drum-score view with percussion notation for reading the pattern
-- Custom audio sample track: upload and preview a sound effect, adjust its volume independently, then sequence it alongside the drums (saved locally in your browser)
+- Custom audio sample track: choose a bundled sound effect or upload and preview your own, adjust its volume independently, then sequence it alongside the drums (saved locally in your browser)
 - Adjustable tempo, master volume, and custom sound volume
 - Randomize and clear pattern controls, with optional automatic randomization of the four built-in drum tracks every four loops (custom sound steps are preserved)
 - Pattern saved in local browser storage

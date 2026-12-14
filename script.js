@@ -6,6 +6,12 @@
   const scoreStepWidth = 48.75;
   const maxSampleBytes = 25 * 1024 * 1024;
   const sampleVolumeStorageKey = "pulse-sample-volume-v1";
+  const repositorySamples = new Map([
+    ["sound_effect/1214b.WAV", "1214b.WAV"],
+    ["sound_effect/1215b.WAV", "1215b.WAV"],
+    ["sound_effect/strong beat.wav", "strong beat.wav"],
+    ["sound_effect/woman hiss.mp3", "woman hiss.mp3"]
+  ]);
   const tracks = [
     { id: "kick", name: "KICK", type: "LOW END", color: "#c9f45b", icon: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 4v5m0 6v5M4 12h5m6 0h5"' },
     { id: "snare", name: "SNARE", type: "BACKBEAT", color: "#ff8065", icon: '<path d="M5 8h14l-1 8H6L5 8Z"/><path d="m7 18-1 2m5-2-.5 2m5-2 .5 2m3-2 1 2M8 5l1 2m3-3v3m3-2-1 2"' },
@@ -35,6 +41,7 @@
   let noiseBuffer;
   let sampleBuffer;
   let sampleName = "";
+  let sampleSource = "";
   let isPlaying = false;
   let currentStep = 0;
   let nextStepTime = 0;
@@ -57,6 +64,8 @@
   const statusText = document.querySelector("#status-text");
   const statusPulse = document.querySelector("#status-pulse");
   const samplePreviewButton = document.querySelector("#sample-preview");
+  const soundPicker = document.querySelector("#sound-picker");
+  const sampleUploadInput = document.querySelector("#sample-upload");
   const score = document.querySelector("#score");
   const autoRandomButton = document.querySelector("#auto-random-button");
   const scoreTracks = [
@@ -257,12 +266,12 @@
     });
   }
 
-  async function storeSampleFile(file) {
+  async function storeSampleFile(file, name, source) {
     const database = await openSampleDatabase();
     try {
       await new Promise((resolve, reject) => {
         const transaction = database.transaction("samples", "readwrite");
-        transaction.objectStore("samples").put({ blob: file, name: file.name }, "custom");
+        transaction.objectStore("samples").put({ blob: file, name, source }, "custom");
         transaction.oncomplete = resolve;
         transaction.onerror = () => reject(transaction.error || new Error("Could not save the uploaded sound."));
         transaction.onabort = () => reject(transaction.error || new Error("Saving the uploaded sound was cancelled."));
@@ -294,6 +303,8 @@
       const context = getAudioContext();
       sampleBuffer = await context.decodeAudioData(await saved.blob.arrayBuffer());
       sampleName = saved.name;
+      sampleSource = saved.source || "upload";
+      soundPicker.value = repositorySamples.has(sampleSource) ? sampleSource : "upload";
       samplePreviewButton.hidden = false;
       samplePreviewButton.disabled = false;
       buildGrid();
@@ -303,7 +314,7 @@
     }
   }
 
-  async function loadSample(file) {
+  async function loadSample(file, name = file.name, source = "upload") {
     if (file.size > maxSampleBytes) {
       statusText.textContent = "SOUND FILE TOO LARGE · MAXIMUM SIZE IS 25 MB";
       return;
@@ -312,7 +323,9 @@
       const context = getAudioContext();
       const decoded = await context.decodeAudioData(await file.arrayBuffer());
       sampleBuffer = decoded;
-      sampleName = file.name;
+      sampleName = name;
+      sampleSource = source;
+      soundPicker.value = source;
       samplePreviewButton.hidden = false;
       samplePreviewButton.disabled = false;
       buildGrid();
@@ -322,11 +335,27 @@
       return;
     }
     try {
-      await storeSampleFile(file);
-      statusText.textContent = `SOUND READY · ${file.name}`;
+      await storeSampleFile(file, name, source);
+      statusText.textContent = `SOUND READY · ${name}`;
     } catch (error) {
-      console.error("Could not save the uploaded sound for next time.", error);
+      console.error("Could not save the selected sound for next time.", error);
       statusText.textContent = "SOUND READY · COULD NOT SAVE FOR NEXT TIME";
+    }
+  }
+
+  async function selectRepositorySample(source) {
+    const name = repositorySamples.get(source);
+    if (!name) return;
+    try {
+      statusText.textContent = `LOADING · ${name}`;
+      const response = await fetch(source);
+      if (!response.ok) throw new Error(`Could not load ${name}: ${response.status}`);
+      const blob = await response.blob();
+      await loadSample(blob, name, source);
+    } catch (error) {
+      console.error("Could not load the repository sound.", error);
+      statusText.textContent = `COULD NOT LOAD · ${name}`;
+      soundPicker.value = sampleSource;
     }
   }
 
@@ -530,7 +559,7 @@
       console.warn("Could not save the custom sound volume.", error);
     }
   });
-  document.querySelector("#sample-upload").addEventListener("change", async (event) => {
+  sampleUploadInput.addEventListener("change", async (event) => {
     const input = event.currentTarget;
     const file = input.files?.[0];
     if (!file) return;
@@ -539,6 +568,16 @@
     } finally {
       input.value = "";
     }
+  });
+  soundPicker.addEventListener("change", () => {
+    if (soundPicker.value === "upload") {
+      sampleUploadInput.click();
+      return;
+    }
+    if (repositorySamples.has(soundPicker.value)) selectRepositorySample(soundPicker.value);
+  });
+  sampleUploadInput.addEventListener("cancel", () => {
+    soundPicker.value = sampleSource;
   });
   samplePreviewButton.addEventListener("click", previewSample);
   document.querySelector("#clear-button").addEventListener("click", () => {
