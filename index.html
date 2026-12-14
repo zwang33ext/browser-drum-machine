@@ -48,9 +48,12 @@
         </div>
 
         <div class="pattern-toolbar">
-          <div class="view-tabs" role="tablist" aria-label="Pattern view">
-            <button class="view-tab" id="steps-tab" type="button" role="tab" aria-selected="true" aria-controls="steps-panel" tabindex="0">STEPS</button>
-            <button class="view-tab" id="score-tab" type="button" role="tab" aria-selected="false" aria-controls="score-panel" tabindex="-1">SCORE</button>
+          <div class="pattern-controls">
+            <div class="view-tabs" role="tablist" aria-label="Pattern view">
+              <button class="view-tab" id="steps-tab" type="button" role="tab" aria-selected="true" aria-controls="steps-panel" tabindex="0">STEPS</button>
+              <button class="view-tab" id="score-tab" type="button" role="tab" aria-selected="false" aria-controls="score-panel" tabindex="-1">SCORE</button>
+            </div>
+            <label class="upload-sample" for="sample-upload">+ ADD SOUND<input id="sample-upload" type="file" accept="audio/*" aria-label="Choose an audio file for the custom sound track" /></label>
           </div>
           <span class="view-hint" id="view-hint">Click a step to change the beat</span>
         </div>
@@ -70,6 +73,7 @@
             <span><i class="legend-note legend-snare"></i>SNARE · MIDDLE LINE</span>
             <span><i class="legend-note legend-hat"></i>CLOSED HAT · X NOTE</span>
             <span><i class="legend-note legend-openhat"></i>OPEN HAT · CIRCLED X · +2 OCTAVES</span>
+            <span><i class="legend-note legend-sample"></i>CUSTOM SOUND · DIAMOND</span>
           </div>
           <p class="score-caption">Percussion clef · 4/4 time · each note is a sixteenth note</p>
         </section>

@@ -4,23 +4,35 @@
   const staffStep = 6;
   const scoreStartX = 144.375;
   const scoreStepWidth = 48.75;
+  const maxSampleBytes = 25 * 1024 * 1024;
   const tracks = [
     { id: "kick", name: "KICK", type: "LOW END", color: "#c9f45b", icon: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 4v5m0 6v5M4 12h5m6 0h5"' },
     { id: "snare", name: "SNARE", type: "BACKBEAT", color: "#ff8065", icon: '<path d="M5 8h14l-1 8H6L5 8Z"/><path d="m7 18-1 2m5-2-.5 2m5-2 .5 2m3-2 1 2M8 5l1 2m3-3v3m3-2-1 2"' },
     { id: "hat", name: "CLOSED HAT", type: "HIGH END", color: "#70c8ff", icon: '<path d="M5 9h14l-2 3H7L5 9Zm0 6h14l-2-3H7l-2 3Z"/><path d="M12 4v2m-5-3 1 2m9-2-1 2"' },
     { id: "openhat", name: "OPEN HAT", type: "AIR", color: "#c79aff", icon: '<path d="M5 8h14l-1 3H6L5 8Zm0 5h14l-2 4H7l-2-4Z"/><path d="M12 3v2M5 4l2 2m12-2-2 2"' }
   ];
+  const sampleTrack = {
+    id: "sample",
+    name: "CUSTOM SOUND",
+    type: "UPLOAD A SOUND ABOVE",
+    color: "#ffd477",
+    icon: '<path d="M12 3 21 12 12 21 3 12 12 3Z"/><path d="M12 8v8m-4-4h8"/>'
+  };
+  const sequencerTracks = [...tracks, sampleTrack];
   const defaults = {
     kick:    [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0],
     snare:   [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
     hat:     [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0],
-    openhat: [0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1]
+    openhat: [0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1],
+    sample: Array(steps).fill(0)
   };
   const storageKey = "pulse-drum-pattern-v1";
   let pattern = loadPattern();
   let audioContext;
   let masterGain;
   let noiseBuffer;
+  let sampleBuffer;
+  let sampleName = "";
   let isPlaying = false;
   let currentStep = 0;
   let nextStepTime = 0;
@@ -43,13 +55,17 @@
     { id: "kick", y: 88 + scoreVerticalOffset, className: "score-kick", shape: "note" },
     { id: "snare", y: 58 + scoreVerticalOffset, className: "score-snare", shape: "note" },
     { id: "hat", y: 28 + scoreVerticalOffset, className: "score-hat", shape: "x" },
-    { id: "openhat", y: 22 + scoreVerticalOffset - 2 * 7 * staffStep, className: "score-openhat", shape: "open-x" }
+    { id: "openhat", y: 22 + scoreVerticalOffset - 2 * 7 * staffStep, className: "score-openhat", shape: "open-x" },
+    { id: "sample", y: 126, className: "score-sample", shape: "diamond" }
   ];
 
   function loadPattern() {
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey));
-      if (saved && tracks.every(({ id }) => Array.isArray(saved[id]) && saved[id].length === steps && saved[id].every((value) => Number.isInteger(value) && value >= 0 && value <= 1))) return saved;
+      if (saved && tracks.every(({ id }) => Array.isArray(saved[id]) && saved[id].length === steps && saved[id].every((value) => Number.isInteger(value) && value >= 0 && value <= 1))) {
+        const validSamplePattern = Array.isArray(saved.sample) && saved.sample.length === steps && saved.sample.every((value) => Number.isInteger(value) && value >= 0 && value <= 1);
+        return { ...saved, sample: validSamplePattern ? saved.sample : Array(steps).fill(0) };
+      }
     } catch (error) {
       console.warn("Could not load the saved drum pattern.", error);
     }
@@ -108,6 +124,8 @@
       activeTracks.forEach(({ y, className, shape }) => {
         if (shape === "note") {
           score.append(svgElement("ellipse", { cx: x, cy: y, rx: 5.5, ry: 4, class: `score-note ${className}`, transform: `rotate(-20 ${x} ${y})` }));
+        } else if (shape === "diamond") {
+          score.append(svgElement("polygon", { points: `${x},${y - 5} ${x + 5},${y} ${x},${y + 5} ${x - 5},${y}`, class: `score-note ${className}` }));
         } else {
           if (shape === "open-x") score.append(svgElement("circle", { cx: x, cy: y, r: 7, class: `score-note ${className}` }));
           score.append(svgElement("path", { d: `M${x - 4} ${y - 4}l8 8m0-8-8 8`, class: `score-note ${className}` }));
@@ -146,7 +164,7 @@
       stepNumbers.append(number);
     }
     sequencer.replaceChildren();
-    tracks.forEach((track) => {
+    sequencerTracks.forEach((track) => {
       const row = document.createElement("div");
       row.className = "track";
       row.dataset.track = track.id;
@@ -154,6 +172,7 @@
       const info = document.createElement("div");
       info.className = "track-info";
       info.innerHTML = `<span class="track-icon" aria-hidden="true"><svg viewBox="0 0 24 24">${track.icon}</svg></span><span class="track-name"><strong>${track.name}</strong><span class="track-meta">${track.type}</span></span>`;
+      if (track.id === "sample") info.querySelector(".track-meta").textContent = sampleName || track.type;
       const rowSteps = document.createElement("div");
       rowSteps.className = "step-row";
       pattern[track.id].forEach((enabled, index) => {
@@ -162,6 +181,7 @@
         button.className = `step${enabled ? " active" : ""}${index % 4 === 0 ? " beat-start" : ""}`;
         button.setAttribute("aria-label", `${track.name.toLowerCase()} step ${index + 1}`);
         button.setAttribute("aria-pressed", String(Boolean(enabled)));
+        button.disabled = track.id === "sample" && !sampleBuffer;
         button.dataset.step = String(index);
         button.addEventListener("click", () => {
           pattern[track.id][index] = pattern[track.id][index] ? 0 : 1;
@@ -179,7 +199,7 @@
     renderScore();
   }
 
-  function ensureAudio() {
+  function getAudioContext() {
     if (!audioContext) {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) {
@@ -191,7 +211,94 @@
       masterGain.gain.value = Number(volumeInput.value) / 100;
       masterGain.connect(audioContext.destination);
     }
-    return audioContext.resume();
+    return audioContext;
+  }
+
+  function ensureAudio() {
+    return getAudioContext().resume();
+  }
+
+  function openSampleDatabase() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) {
+        reject(new Error("This browser does not support local sample storage."));
+        return;
+      }
+      const request = window.indexedDB.open("pulse-drum-machine", 1);
+      request.onupgradeneeded = () => request.result.createObjectStore("samples");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error("Could not open sample storage."));
+      request.onblocked = () => reject(new Error("Sample storage is blocked by another browser tab."));
+    });
+  }
+
+  async function storeSampleFile(file) {
+    const database = await openSampleDatabase();
+    try {
+      await new Promise((resolve, reject) => {
+        const transaction = database.transaction("samples", "readwrite");
+        transaction.objectStore("samples").put({ blob: file, name: file.name }, "custom");
+        transaction.oncomplete = resolve;
+        transaction.onerror = () => reject(transaction.error || new Error("Could not save the uploaded sound."));
+        transaction.onabort = () => reject(transaction.error || new Error("Saving the uploaded sound was cancelled."));
+      });
+    } finally {
+      database.close();
+    }
+  }
+
+  async function getStoredSample() {
+    const database = await openSampleDatabase();
+    try {
+      return await new Promise((resolve, reject) => {
+        const transaction = database.transaction("samples", "readonly");
+        const request = transaction.objectStore("samples").get("custom");
+        request.onsuccess = () => resolve(request.result || null);
+        request.onerror = () => reject(request.error || new Error("Could not read the saved sound."));
+        transaction.onabort = () => reject(transaction.error || new Error("Reading the saved sound was cancelled."));
+      });
+    } finally {
+      database.close();
+    }
+  }
+
+  async function restoreSample() {
+    try {
+      const saved = await getStoredSample();
+      if (!saved) return;
+      const context = getAudioContext();
+      sampleBuffer = await context.decodeAudioData(await saved.blob.arrayBuffer());
+      sampleName = saved.name;
+      buildGrid();
+    } catch (error) {
+      console.error("Could not restore the saved sound.", error);
+      statusText.textContent = "COULD NOT RESTORE SOUND · PLEASE UPLOAD IT AGAIN";
+    }
+  }
+
+  async function loadSample(file) {
+    if (file.size > maxSampleBytes) {
+      statusText.textContent = "SOUND FILE TOO LARGE · MAXIMUM SIZE IS 25 MB";
+      return;
+    }
+    try {
+      const context = getAudioContext();
+      const decoded = await context.decodeAudioData(await file.arrayBuffer());
+      sampleBuffer = decoded;
+      sampleName = file.name;
+      buildGrid();
+    } catch (error) {
+      console.error("Could not decode the uploaded sound.", error);
+      statusText.textContent = "COULD NOT LOAD SOUND · TRY WAV, MP3 OR OGG";
+      return;
+    }
+    try {
+      await storeSampleFile(file);
+      statusText.textContent = `SOUND READY · ${file.name}`;
+    } catch (error) {
+      console.error("Could not save the uploaded sound for next time.", error);
+      statusText.textContent = "SOUND READY · COULD NOT SAVE FOR NEXT TIME";
+    }
   }
 
   function getNoiseBuffer() {
@@ -258,6 +365,12 @@
     if (trackId === "snare") triggerSnare(time);
     if (trackId === "hat") triggerHat(time);
     if (trackId === "openhat") triggerHat(time, true);
+    if (trackId === "sample" && sampleBuffer) {
+      const source = audioContext.createBufferSource();
+      source.buffer = sampleBuffer;
+      source.connect(masterGain);
+      source.start(time);
+    }
   }
 
   function showStep(step, time) {
@@ -276,7 +389,7 @@
   }
 
   function scheduleStep(step, time) {
-    tracks.forEach(({ id }) => {
+    sequencerTracks.forEach(({ id }) => {
       if (pattern[id][step]) trigger(id, time);
     });
     showStep(step, time);
@@ -346,8 +459,18 @@
   volumeInput.addEventListener("input", () => {
     if (masterGain && audioContext) masterGain.gain.setTargetAtTime(Number(volumeInput.value) / 100, audioContext.currentTime, 0.015);
   });
+  document.querySelector("#sample-upload").addEventListener("change", async (event) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    try {
+      await loadSample(file);
+    } finally {
+      input.value = "";
+    }
+  });
   document.querySelector("#clear-button").addEventListener("click", () => {
-    tracks.forEach(({ id }) => { pattern[id] = Array(steps).fill(0); });
+    sequencerTracks.forEach(({ id }) => { pattern[id] = Array(steps).fill(0); });
     savePattern();
     buildGrid();
   });
@@ -366,4 +489,5 @@
   });
 
   buildGrid();
+  restoreSample();
 })();
