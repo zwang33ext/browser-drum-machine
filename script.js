@@ -50,6 +50,7 @@
   const volumeInput = document.querySelector("#volume");
   const statusText = document.querySelector("#status-text");
   const statusPulse = document.querySelector("#status-pulse");
+  const samplePreviewButton = document.querySelector("#sample-preview");
   const score = document.querySelector("#score");
   const scoreTracks = [
     { id: "kick", y: 88 + scoreVerticalOffset, className: "score-kick", shape: "note" },
@@ -269,6 +270,8 @@
       const context = getAudioContext();
       sampleBuffer = await context.decodeAudioData(await saved.blob.arrayBuffer());
       sampleName = saved.name;
+      samplePreviewButton.hidden = false;
+      samplePreviewButton.disabled = false;
       buildGrid();
     } catch (error) {
       console.error("Could not restore the saved sound.", error);
@@ -286,6 +289,8 @@
       const decoded = await context.decodeAudioData(await file.arrayBuffer());
       sampleBuffer = decoded;
       sampleName = file.name;
+      samplePreviewButton.hidden = false;
+      samplePreviewButton.disabled = false;
       buildGrid();
     } catch (error) {
       console.error("Could not decode the uploaded sound.", error);
@@ -370,6 +375,18 @@
       source.buffer = sampleBuffer;
       source.connect(masterGain);
       source.start(time);
+    }
+  }
+
+  async function previewSample() {
+    try {
+      await ensureAudio();
+      if (!sampleBuffer) return;
+      trigger("sample", audioContext.currentTime + 0.02);
+      statusText.textContent = `PREVIEWING · ${sampleName}`;
+    } catch (error) {
+      console.error("Could not preview the uploaded sound.", error);
+      statusText.textContent = "COULD NOT PLAY SOUND · CHECK BROWSER AUDIO";
     }
   }
 
@@ -469,6 +486,7 @@
       input.value = "";
     }
   });
+  samplePreviewButton.addEventListener("click", previewSample);
   document.querySelector("#clear-button").addEventListener("click", () => {
     sequencerTracks.forEach(({ id }) => { pattern[id] = Array(steps).fill(0); });
     savePattern();
