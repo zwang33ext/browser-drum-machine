@@ -2,6 +2,9 @@
 
 A small 16-step drum machine that runs entirely in your browser. Make a beat with kick, snare, closed hat, and open hat, then play it with synthesized Web Audio sounds.
 
+## Why use it
+It generates rhythmic background sound to improve concentration and productivity. Enhancements made to increase customizability and functional options for the background music to keep the vibe going.
+
 ## Run locally
 
 GitHub's file viewer shows `index.html` as source; it does not run the app. To preview locally, open `index.html` in a modern browser. No build step, packages, or server are required. Press **Play** to start audio (browsers require a user gesture before playing sound).
