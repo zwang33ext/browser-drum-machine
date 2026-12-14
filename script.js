@@ -5,6 +5,7 @@
   const scoreStartX = 144.375;
   const scoreStepWidth = 48.75;
   const maxSampleBytes = 25 * 1024 * 1024;
+  const sampleVolumeStorageKey = "pulse-sample-volume-v1";
   const tracks = [
     { id: "kick", name: "KICK", type: "LOW END", color: "#c9f45b", icon: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 4v5m0 6v5M4 12h5m6 0h5"' },
     { id: "snare", name: "SNARE", type: "BACKBEAT", color: "#ff8065", icon: '<path d="M5 8h14l-1 8H6L5 8Z"/><path d="m7 18-1 2m5-2-.5 2m5-2 .5 2m3-2 1 2M8 5l1 2m3-3v3m3-2-1 2"' },
@@ -30,6 +31,7 @@
   let pattern = loadPattern();
   let audioContext;
   let masterGain;
+  let sampleGain;
   let noiseBuffer;
   let sampleBuffer;
   let sampleName = "";
@@ -38,6 +40,8 @@
   let nextStepTime = 0;
   let schedulerTimer;
   let playbackGeneration = 0;
+  let autoRandomize = false;
+  let loopsCompleted = 0;
   const lookahead = 0.1;
   const scheduleInterval = 25;
 
@@ -48,10 +52,13 @@
   const tempoInput = document.querySelector("#tempo");
   const tempoValue = document.querySelector("#tempo-value");
   const volumeInput = document.querySelector("#volume");
+  const sampleVolumeInput = document.querySelector("#sample-volume");
+  const sampleVolumeValue = document.querySelector("#sample-volume-value");
   const statusText = document.querySelector("#status-text");
   const statusPulse = document.querySelector("#status-pulse");
   const samplePreviewButton = document.querySelector("#sample-preview");
   const score = document.querySelector("#score");
+  const autoRandomButton = document.querySelector("#auto-random-button");
   const scoreTracks = [
     { id: "kick", y: 88 + scoreVerticalOffset, className: "score-kick", shape: "note" },
     { id: "snare", y: 58 + scoreVerticalOffset, className: "score-snare", shape: "note" },
@@ -79,6 +86,17 @@
     } catch (error) {
       console.warn("Could not save the drum pattern.", error);
     }
+  }
+
+  function loadSampleVolume() {
+    try {
+      const saved = Number(localStorage.getItem(sampleVolumeStorageKey));
+      if (Number.isFinite(saved) && saved >= 0 && saved <= 100) sampleVolumeInput.value = String(saved);
+    } catch (error) {
+      console.warn("Could not load the custom sound volume.", error);
+    }
+    sampleVolumeValue.value = sampleVolumeInput.value;
+    sampleVolumeValue.textContent = sampleVolumeInput.value;
   }
 
   function svgElement(name, attributes = {}) {
@@ -211,6 +229,9 @@
       masterGain = audioContext.createGain();
       masterGain.gain.value = Number(volumeInput.value) / 100;
       masterGain.connect(audioContext.destination);
+      sampleGain = audioContext.createGain();
+      sampleGain.gain.value = Number(sampleVolumeInput.value) / 100;
+      sampleGain.connect(masterGain);
     }
     return audioContext;
   }
@@ -373,7 +394,7 @@
     if (trackId === "sample" && sampleBuffer) {
       const source = audioContext.createBufferSource();
       source.buffer = sampleBuffer;
-      source.connect(masterGain);
+      source.connect(sampleGain);
       source.start(time);
     }
   }
@@ -406,10 +427,27 @@
   }
 
   function scheduleStep(step, time) {
+    if (step === 0 && autoRandomize && loopsCompleted >= 4) {
+      randomizePattern();
+      loopsCompleted = 0;
+    }
     sequencerTracks.forEach(({ id }) => {
       if (pattern[id][step]) trigger(id, time);
     });
+    if (step === steps - 1) loopsCompleted += 1;
     showStep(step, time);
+  }
+
+  function randomizePattern() {
+    pattern.kick = Array.from({ length: steps }, (_, index) => index % 4 === 0 && Math.random() > 0.18 ? 1 : Math.random() > 0.88 ? 1 : 0);
+    pattern.snare = Array.from({ length: steps }, (_, index) => index % 8 === 4 && Math.random() > 0.15 ? 1 : Math.random() > 0.94 ? 1 : 0);
+    pattern.hat = Array.from({ length: steps }, () => Math.random() > 0.42 ? 1 : 0);
+    pattern.openhat = Array.from({ length: steps }, (_, index) => index % 4 === 3 && Math.random() > 0.6 ? 1 : 0);
+    pattern.sample = sampleBuffer
+      ? Array.from({ length: steps }, () => Math.random() > 0.78 ? 1 : 0)
+      : Array(steps).fill(0);
+    savePattern();
+    buildGrid();
   }
 
   function nextStep() {
@@ -430,6 +468,7 @@
       if (isPlaying) return;
       isPlaying = true;
       currentStep = 0;
+      loopsCompleted = 0;
       nextStepTime = audioContext.currentTime + 0.05;
       scheduler();
       schedulerTimer = window.setInterval(scheduler, scheduleInterval);
@@ -449,6 +488,7 @@
     schedulerTimer = undefined;
     isPlaying = false;
     currentStep = 0;
+    loopsCompleted = 0;
     playButton.setAttribute("aria-pressed", "false");
     playButton.setAttribute("aria-label", "Play beat");
     playLabel.textContent = "PLAY";
@@ -476,6 +516,16 @@
   volumeInput.addEventListener("input", () => {
     if (masterGain && audioContext) masterGain.gain.setTargetAtTime(Number(volumeInput.value) / 100, audioContext.currentTime, 0.015);
   });
+  sampleVolumeInput.addEventListener("input", () => {
+    sampleVolumeValue.value = sampleVolumeInput.value;
+    sampleVolumeValue.textContent = sampleVolumeInput.value;
+    if (sampleGain && audioContext) sampleGain.gain.setTargetAtTime(Number(sampleVolumeInput.value) / 100, audioContext.currentTime, 0.015);
+    try {
+      localStorage.setItem(sampleVolumeStorageKey, sampleVolumeInput.value);
+    } catch (error) {
+      console.warn("Could not save the custom sound volume.", error);
+    }
+  });
   document.querySelector("#sample-upload").addEventListener("change", async (event) => {
     const input = event.currentTarget;
     const file = input.files?.[0];
@@ -493,12 +543,12 @@
     buildGrid();
   });
   document.querySelector("#random-button").addEventListener("click", () => {
-    pattern.kick = Array.from({ length: steps }, (_, index) => index % 4 === 0 && Math.random() > 0.18 ? 1 : Math.random() > 0.88 ? 1 : 0);
-    pattern.snare = Array.from({ length: steps }, (_, index) => index % 8 === 4 && Math.random() > 0.15 ? 1 : Math.random() > 0.94 ? 1 : 0);
-    pattern.hat = Array.from({ length: steps }, () => Math.random() > 0.42 ? 1 : 0);
-    pattern.openhat = Array.from({ length: steps }, (_, index) => index % 4 === 3 && Math.random() > 0.6 ? 1 : 0);
-    savePattern();
-    buildGrid();
+    randomizePattern();
+  });
+  autoRandomButton.addEventListener("click", () => {
+    autoRandomize = !autoRandomize;
+    loopsCompleted = 0;
+    autoRandomButton.setAttribute("aria-pressed", String(autoRandomize));
   });
   document.addEventListener("keydown", (event) => {
     if (event.code !== "Space" || event.repeat || event.target.matches("input, button, a")) return;
@@ -506,6 +556,7 @@
     isPlaying ? stop() : start();
   });
 
+  loadSampleVolume();
   buildGrid();
   restoreSample();
 })();

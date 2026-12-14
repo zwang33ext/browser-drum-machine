@@ -44,6 +44,11 @@
               <label class="control-label" for="volume">MASTER</label>
               <div class="volume-row"><span aria-hidden="true">−</span><input id="volume" type="range" min="0" max="100" value="75" aria-label="Master volume" /><span aria-hidden="true">+</span></div>
             </div>
+            <label class="sample-volume-control" for="sample-volume">
+              <span class="control-label">CUSTOM SOUND</span>
+              <span class="sample-volume-value"><output id="sample-volume-value" for="sample-volume">70</output><span class="bpm">%</span></span>
+              <input id="sample-volume" type="range" min="0" max="100" value="70" aria-label="Custom sound volume" />
+            </label>
           </div>
         </div>
 
@@ -87,6 +92,7 @@
             <button class="text-button" id="clear-button" type="button">CLEAR</button>
             <span class="action-divider" aria-hidden="true"></span>
             <button class="text-button random-button" id="random-button" type="button"><span aria-hidden="true">⤨</span> RANDOM</button>
+            <button class="text-button auto-random-button" id="auto-random-button" type="button" aria-pressed="false" title="Randomize the pattern after every 4 loops">AUTO · 4 LOOPS</button>
           </div>
         </div>
       </section>
