@@ -1,5 +1,7 @@
 (() => {
   const steps = 16;
+  const scoreVerticalOffset = 110;
+  const staffStep = 6;
   const scoreStartX = 144.375;
   const scoreStepWidth = 48.75;
   const tracks = [
@@ -38,10 +40,10 @@
   const statusPulse = document.querySelector("#status-pulse");
   const score = document.querySelector("#score");
   const scoreTracks = [
-    { id: "kick", y: 88, className: "score-kick", shape: "note" },
-    { id: "snare", y: 58, className: "score-snare", shape: "note" },
-    { id: "hat", y: 28, className: "score-hat", shape: "x" },
-    { id: "openhat", y: 22, className: "score-openhat", shape: "open-x" }
+    { id: "kick", y: 88 + scoreVerticalOffset, className: "score-kick", shape: "note" },
+    { id: "snare", y: 58 + scoreVerticalOffset, className: "score-snare", shape: "note" },
+    { id: "hat", y: 28 + scoreVerticalOffset, className: "score-hat", shape: "x" },
+    { id: "openhat", y: 22 + scoreVerticalOffset - 2 * 7 * staffStep, className: "score-openhat", shape: "open-x" }
   ];
 
   function loadPattern() {
@@ -69,16 +71,17 @@
   }
 
   function renderScore() {
-    const staffTop = 34;
-    const staffBottom = 82;
+    const staffTop = 34 + scoreVerticalOffset;
+    const staffBottom = 82 + scoreVerticalOffset;
     score.replaceChildren();
 
     [34, 46, 58, 70, 82].forEach((y) => {
+      y += scoreVerticalOffset;
       score.append(svgElement("line", { x1: 120, x2: 900, y1: y, y2: y, class: "score-staff" }));
     });
-    score.append(svgElement("path", { d: "M45 44v28m12-28v28", class: "score-percussion-clef" }));
-    const timeTop = svgElement("text", { x: 89, y: 52, class: "score-time" });
-    const timeBottom = svgElement("text", { x: 89, y: 72, class: "score-time" });
+    score.append(svgElement("path", { d: `M45 ${44 + scoreVerticalOffset}v28m12-28v28`, class: "score-percussion-clef" }));
+    const timeTop = svgElement("text", { x: 89, y: 52 + scoreVerticalOffset, class: "score-time" });
+    const timeBottom = svgElement("text", { x: 89, y: 72 + scoreVerticalOffset, class: "score-time" });
     timeTop.textContent = "4";
     timeBottom.textContent = "4";
     score.append(timeTop, timeBottom);
@@ -88,12 +91,17 @@
       score.append(svgElement("line", { x1: x, x2: x, y1: staffTop, y2: staffBottom, class: "score-beat" }));
     }
     score.append(svgElement("line", { x1: 900, x2: 900, y1: staffTop, y2: staffBottom, class: "score-bar" }));
-    score.append(svgElement("line", { id: "score-playhead", x1: scoreStartX, x2: scoreStartX, y1: 18, y2: 103, class: "score-playhead", visibility: "hidden" }));
+    score.append(svgElement("line", { id: "score-playhead", x1: scoreStartX, x2: scoreStartX, y1: 8, y2: 220, class: "score-playhead", visibility: "hidden" }));
 
     for (let step = 0; step < steps; step += 1) {
       const activeTracks = scoreTracks.filter(({ id }) => pattern[id][step]);
       if (!activeTracks.length) continue;
       const x = scoreStartX + step * scoreStepWidth;
+      if (pattern.openhat[step]) {
+        for (let y = staffTop - 2 * staffStep; y >= scoreTracks[3].y; y -= 2 * staffStep) {
+          score.append(svgElement("line", { x1: x - 9, x2: x + 9, y1: y, y2: y, class: "score-ledger" }));
+        }
+      }
       const stemTop = Math.min(...activeTracks.map(({ y }) => y)) - 34;
       score.append(svgElement("line", { x1: x + 7, x2: x + 7, y1: stemTop, y2: Math.max(...activeTracks.map(({ y }) => y)), class: "score-stem" }));
       score.append(svgElement("path", { d: `M${x + 7} ${stemTop} q 13 3 8 10 M${x + 7} ${stemTop + 8} q 13 3 8 10`, class: "score-flag" }));
